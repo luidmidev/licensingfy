@@ -1,4 +1,4 @@
-package com.peluware.licensingfy.models.entities;
+package com.peluware.licensingfy.schemas.entities;
 
 import com.peluware.licensingfy.utils.UniUtils;
 import io.smallrye.mutiny.Uni;
@@ -45,7 +45,7 @@ public class DelegatedLicence extends Licence {
 
     public Uni<Void> fetchRelationships() {
         return UniUtils.parallel(
-                () -> Mutiny.fetch(getDelegatedApplication())
+                () -> Mutiny.fetch(delegatedApplication)
         );
     }
 }

@@ -6,7 +6,6 @@ import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import lombok.Data;
-import org.json.JSONObject;
 
 import java.util.Map;
 
@@ -17,11 +16,8 @@ public class LicenceVerificationRequest {
     @NotBlank
     private String licenceKey;
 
-    @NotBlank
-    private String scope;
-
     @JsonIgnore
-    private JSONObject properties = new JSONObject();
+    private Map<String, Object> properties;
 
     @JsonAnySetter
     public void setProperty(String name, Object value) {
@@ -29,7 +25,7 @@ public class LicenceVerificationRequest {
     }
 
     @JsonAnyGetter
-    public Map<String, Object> getPropertiesMap() {
-        return this.properties.toMap();
+    public Map<String, Object> getProperties() {
+        return this.properties;
     }
 }

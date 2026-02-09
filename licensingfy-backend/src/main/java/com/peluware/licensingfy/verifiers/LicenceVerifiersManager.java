@@ -14,21 +14,21 @@ import java.util.stream.Collectors;
 
 @Slf4j
 @ApplicationScoped
-public class CustomVerifierManager {
+public class LicenceVerifiersManager {
 
     /**
      * Mapa de verificadores por su ID, se lo creó por la necesidad de acceder rápidamente a un verificador específico
      * sin tener que recorrer la lista cada vez.
      */
-    private final Map<String, CustomVerifier> verifierMap;
+    private final Map<String, LicenceVerifier> verifierMap;
 
-    public CustomVerifierManager(@All List<CustomVerifier> verifiers) {
+    public LicenceVerifiersManager(@All List<LicenceVerifier> verifiers) {
 
         verifiers.forEach(verifier -> log.info("Registered Custom Verifier: {} - {}", verifier.getId(), verifier.getDescription()));
 
         //verificar que todos los ID sean únicos
         var duplicateIds = verifiers.stream()
-                .collect(Collectors.groupingBy(CustomVerifier::getId, Collectors.counting()))
+                .collect(Collectors.groupingBy(LicenceVerifier::getId, Collectors.counting()))
                 .entrySet().stream()
                 .filter(entry -> entry.getValue() > 1)
                 .map(Map.Entry::getKey)
@@ -39,17 +39,16 @@ public class CustomVerifierManager {
         }
 
         this.verifierMap = verifiers.stream()
-                .collect(Collectors.toMap(CustomVerifier::getId, Function.identity()));
+                .collect(Collectors.toMap(LicenceVerifier::getId, Function.identity()));
     }
 
 
-    public CustomVerifier getVerifier(String id) {
+    public LicenceVerifier getVerifier(String id) {
         return verifierMap.get(id);
     }
 
-
-    public void checkCustomVerifications(JSONObject customVerifications) {
-        var map = customVerifications.toMap();
+    public void checkVerificationsSchema(JSONObject verifications) {
+        var map = verifications.toMap();
         map.forEach((verifierId, value) -> {
             var verifier = getVerifier(verifierId);
             if (verifier == null) {

@@ -10,7 +10,7 @@ import jakarta.ws.rs.*;
 import jakarta.ws.rs.core.MediaType;
 import org.jboss.resteasy.reactive.RestPath;
 
-@Path("/application")
+@Path("/applications")
 public class ApplicationResource {
 
     private final ApplicationProvider provider;
@@ -22,7 +22,7 @@ public class ApplicationResource {
     @GET
     @Produces(MediaType.APPLICATION_JSON)
     public Uni<Page<ApplicationResponse>> page(@BeanParam QueryParams params) {
-        return provider.page(params);
+        return provider.page(params.getSearch(), params.getQuery(), params.getPagination(), params.getSort());
     }
 
     @GET

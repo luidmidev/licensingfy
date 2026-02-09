@@ -1,7 +1,7 @@
 package com.peluware.licensingfy.resources;
 
 import com.peluware.licensingfy.dto.request.LicenceVerificationRequest;
-import com.peluware.licensingfy.models.VerificationResult;
+import com.peluware.licensingfy.schemas.VerificationResult;
 import com.peluware.licensingfy.providers.LicenceVerificationProvider;
 import io.smallrye.mutiny.Uni;
 import jakarta.ws.rs.Consumes;

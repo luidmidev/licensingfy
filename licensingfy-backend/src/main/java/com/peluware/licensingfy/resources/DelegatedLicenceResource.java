@@ -22,7 +22,7 @@ public class DelegatedLicenceResource {
     @GET
     @Produces(MediaType.APPLICATION_JSON)
     public Uni<Page<LicenceResponse>> page(@BeanParam QueryParams params) {
-        return provider.page(params);
+        return provider.page(params.getSearch(), params.getQuery(), params.getPagination(), params.getSort());
     }
 
     @GET

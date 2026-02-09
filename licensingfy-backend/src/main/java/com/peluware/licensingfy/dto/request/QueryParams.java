@@ -1,7 +1,8 @@
 package com.peluware.licensingfy.dto.request;
 
 import com.peluware.domain.Order;
-import com.peluware.omnisearch.OmniSearchOptions;
+import com.peluware.domain.Pagination;
+import com.peluware.domain.Sort;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
@@ -27,13 +28,13 @@ public class QueryParams extends CountQueryParams {
     private Integer size = 20;
 
     @RestQuery("sort")
-    private List<Order> sort;
+    private List<Order> orders;
 
-    public OmniSearchOptions toOmniSearchOptions() {
-        return new OmniSearchOptions()
-                .search(getSearch())
-                .query(getQuery())
-                .pagination(number, size)
-                .sort(sort);
+    public Pagination getPagination() {
+        return Pagination.of(number, size);
+    }
+
+    public Sort getSort() {
+        return Sort.by(orders);
     }
 }

@@ -1,9 +1,7 @@
-package com.peluware.licensingfy.models.entities;
+package com.peluware.licensingfy.schemas.entities;
 
-import com.peluware.licensingfy.models.converters.JSONObjectConverter;
 import jakarta.persistence.*;
 import lombok.Data;
-import org.json.JSONObject;
 
 /**
  * Entidad que representa una delegación de generación de licencias para una aplicación específica
@@ -49,8 +47,8 @@ public class DelegatedApplication {
      * la generación de licencias desde esta delegación, las propiedades serán
      * validadas al momento de la creación de la licencia.
      */
-    @Convert(converter = JSONObjectConverter.class)
-    private JSONObject customVerifiersSchema;
+    @Column(name = "verifiers", columnDefinition = "TEXT")
+    private String verificationSchema;
 
     /**
      * Aplicación para la cual se ha delegado la generación de licencias.

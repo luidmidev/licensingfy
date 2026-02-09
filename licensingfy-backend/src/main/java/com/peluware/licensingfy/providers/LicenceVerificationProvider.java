@@ -1,10 +1,10 @@
 package com.peluware.licensingfy.providers;
 
-import com.peluware.licensingfy.verifiers.CustomVerifierManager;
+import com.peluware.licensingfy.verifiers.LicenceVerifiersManager;
 import com.peluware.licensingfy.dto.request.LicenceVerificationRequest;
-import com.peluware.licensingfy.models.VerificationResult;
-import com.peluware.licensingfy.models.VerificationContext;
-import com.peluware.licensingfy.models.entities.Licence;
+import com.peluware.licensingfy.schemas.VerificationResult;
+import com.peluware.licensingfy.schemas.VerificationContext;
+import com.peluware.licensingfy.schemas.entities.Licence;
 import io.smallrye.mutiny.Uni;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.validation.Valid;
@@ -14,6 +14,7 @@ import org.hibernate.reactive.mutiny.Mutiny;
 import org.json.JSONObject;
 
 import java.time.Instant;
+import java.util.Map;
 import java.util.Objects;
 
 @Slf4j
@@ -22,14 +23,14 @@ import java.util.Objects;
 public class LicenceVerificationProvider {
 
     private final Mutiny.SessionFactory sf;
-    private final CustomVerifierManager customVerifierManager;
+    private final LicenceVerifiersManager licenceVerifiersManager;
 
     public Uni<VerificationResult> verify(@Valid LicenceVerificationRequest verification) {
         return sf.withTransaction(session -> session
                         .createNamedQuery("Licence.findByKey", Licence.class)
                         .setParameter("key", verification.getLicenceKey())
                         .getSingleResultOrNull()
-                        .flatMap(licence -> {
+                        .onItem().transformToUni(licence -> {
                             // Validaciones síncronas
                             var result = validateLicence(licence, verification);
                             if (!result.isValid()) {
@@ -46,33 +47,39 @@ public class LicenceVerificationProvider {
 
                             return Uni.createFrom().item(VerificationResult.valid());
                         }))
-                .onFailure().recoverWithItem(LicenceVerificationProvider::getVerificationResultFauled);
+                .onFailure().recoverWithItem(LicenceVerificationProvider::getVerificationResultFailed);
     }
 
 
     private VerificationResult validateLicence(Licence licence, LicenceVerificationRequest verification) {
-        if (licence == null) return VerificationResult.invalid("LICENSE_NOT_FOUND");
-        if (!licence.isActive()) return VerificationResult.invalid("LICENSE_INACTIVE");
+        // Verificaciones Básicas
 
+        // Existencia
+        if (licence == null) {
+            return VerificationResult.invalid("LICENSE_NOT_FOUND");
+        }
+
+        // Activa
+        if (!licence.isActive()) {
+            return VerificationResult.invalid("LICENSE_INACTIVE");
+        }
+
+        // Expiración
         var expiry = licence.getExpirationDate();
         if (expiry != null && expiry.isBefore(Instant.now())) {
             return VerificationResult.invalid("LICENSE_EXPIRED");
         }
 
-        var scope = licence.getScope();
-        if (scope != null && !Objects.equals(scope, verification.getScope())) {
-            return VerificationResult.invalid("INVALID_SCOPE");
-        }
-
+        // Límite de tasa
         var rate = licence.getRateVerification();
         if (rate != null && rate.getCurrent() >= rate.getMax()) {
             return VerificationResult.invalid("RATE_LIMIT_EXCEEDED");
         }
 
-        // Verificadores personalizados
-        var custom = licence.getCustomVerifications();
-        if (custom != null && !custom.isEmpty()) {
-            var customResult = runCustomVerifiers(custom, verification);
+        // Verificadores Adicionales
+        var verifications = licence.getVerifications();
+        if (verifications != null && !verifications.isEmpty()) {
+            var customResult = runCustomVerifiers(verifications.toMap(), verification);
             if (!customResult.isValid()) return customResult;
         }
 
@@ -80,21 +87,24 @@ public class LicenceVerificationProvider {
     }
 
 
-    private VerificationResult runCustomVerifiers(JSONObject custom, LicenceVerificationRequest verification) {
-        var map = custom.toMap();
+    private VerificationResult runCustomVerifiers(Map<String, ?> verifications, LicenceVerificationRequest request) {
 
         var context = new VerificationContext();
-        context.setLicenceKey(verification.getLicenceKey());
-        context.setProperties(verification.getProperties());
+        context.setLicenceKey(request.getLicenceKey());
+        context.setProperties(request.getProperties());
 
-        for (var entry : map.entrySet()) {
-            var verifier = customVerifierManager.getVerifier(entry.getKey());
+        for (var entry : verifications.entrySet()) {
+
+            var verifierId = entry.getKey();
+            var value = entry.getValue();
+
+            var verifier = licenceVerifiersManager.getVerifier(verifierId);
             if (verifier == null) {
-                log.warn("No custom verifier found for id: {}", entry.getKey());
+                log.warn("No custom verifier found for id: {}", verifierId);
                 return VerificationResult.invalid("CUSTOM_VERIFIER_NOT_FOUND");
             }
 
-            var result = verifier.verify(entry.getValue(), context);
+            var result = verifier.verify(value, context);
             if (!result.isValid()) {
                 return result;
             }
@@ -103,7 +113,7 @@ public class LicenceVerificationProvider {
         return VerificationResult.valid();
     }
 
-    private static VerificationResult getVerificationResultFauled(Throwable ex) {
+    private static VerificationResult getVerificationResultFailed(Throwable ex) {
         log.error("Verification failed", ex);
         return VerificationResult.invalid("VERIFICATION_FAILED");
     }

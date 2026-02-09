@@ -1,7 +1,7 @@
-package com.peluware.licensingfy.models.entities;
+package com.peluware.licensingfy.schemas.entities;
 
-import com.peluware.licensingfy.models.RateVerificationTimeUnit;
-import com.peluware.licensingfy.models.converters.JSONObjectConverter;
+import com.peluware.licensingfy.schemas.RateVerificationTimeUnit;
+import com.peluware.licensingfy.schemas.entities.converters.JSONObjectConverter;
 import jakarta.persistence.*;
 import lombok.Data;
 import org.json.JSONObject;
@@ -78,12 +78,6 @@ public abstract class Licence {
     private Instant expirationDate;
 
     /**
-     * Ámbito o contexto en el que se puede usar la licencia (opcional). Por ejemplo, un dominio, un permiso, etc.
-     */
-    @Column(name = "scope")
-    private String scope;
-
-    /**
      * Tasa de verificaciones permitidas para esta licencia (opcional). Si es nulo, no hay límite.
      */
     @Embedded
@@ -95,7 +89,7 @@ public abstract class Licence {
      */
     @Column(name = "custom_verifications")
     @Convert(converter = JSONObjectConverter.class)
-    private JSONObject customVerifications;
+    private JSONObject verifications;
 
     /**
      * Obtiene la aplicación asociada a esta licencia.

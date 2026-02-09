@@ -1,4 +1,4 @@
-package com.peluware.licensingfy.models.converters;
+package com.peluware.licensingfy.schemas.entities.converters;
 
 import jakarta.persistence.AttributeConverter;
 import org.json.JSONObject;

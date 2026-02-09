@@ -1,4 +1,4 @@
-package com.peluware.licensingfy.models.entities;
+package com.peluware.licensingfy.schemas.entities;
 
 import com.peluware.licensingfy.utils.UniUtils;
 import io.smallrye.mutiny.Uni;

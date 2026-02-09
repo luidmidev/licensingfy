@@ -2,8 +2,6 @@ package com.peluware.licensingfy.dto.response;
 
 import lombok.Data;
 
-import java.util.Map;
-
 @Data
 public class DelegatedApplicationResponse {
     private long id;
@@ -12,6 +10,6 @@ public class DelegatedApplicationResponse {
     private String description;
     private boolean active;
     private Integer maxLicences;
-    private Map<String, Object> customVerifiersSchema;
+    private String verificationSchema;
     private ApplicationResponse application;
 }

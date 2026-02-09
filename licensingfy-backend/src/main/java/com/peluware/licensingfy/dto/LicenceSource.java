@@ -1,8 +1,8 @@
 package com.peluware.licensingfy.dto;
 
-import com.peluware.licensingfy.models.entities.DelegatedLicence;
-import com.peluware.licensingfy.models.entities.DirectLicence;
-import com.peluware.licensingfy.models.entities.Licence;
+import com.peluware.licensingfy.schemas.entities.DelegatedLicence;
+import com.peluware.licensingfy.schemas.entities.DirectLicence;
+import com.peluware.licensingfy.schemas.entities.Licence;
 
 public enum LicenceSource {
     DIRECT(DirectLicence.class),
@@ -15,9 +15,9 @@ public enum LicenceSource {
     }
 
     public static LicenceSource of(Licence licence) {
-        for (var licenceSource : LicenceSource.values()) {
-            if (licenceSource.licenceClass.equals(licence.getClass())) {
-                return licenceSource;
+        for (var value : LicenceSource.values()) {
+            if (value.licenceClass.equals(licence.getClass())) {
+                return value;
             }
         }
         return null;

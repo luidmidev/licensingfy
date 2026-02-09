@@ -35,7 +35,7 @@ public final class UniUtils {
 
     public static Uni<Void> parallel(List<? extends Supplier<? extends Uni<?>>> suppliers) {
         var unis = suppliers.stream()
-                .map(s -> s.get().replaceWithVoid())
+                .map(supplier -> supplier.get().replaceWithVoid())
                 .toArray(Uni[]::new);
 
         // Combinamos todos en paralelo

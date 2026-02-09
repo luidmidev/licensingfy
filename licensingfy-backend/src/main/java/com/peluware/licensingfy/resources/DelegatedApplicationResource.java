@@ -22,7 +22,7 @@ public class DelegatedApplicationResource {
     @GET
     @Produces(MediaType.APPLICATION_JSON)
     public Uni<Page<DelegatedApplicationResponse>> page(@BeanParam QueryParams params) {
-        return provider.page(params);
+        return provider.page(params.getSearch(), params.getQuery(), params.getPagination(), params.getSort());
     }
 
     @GET

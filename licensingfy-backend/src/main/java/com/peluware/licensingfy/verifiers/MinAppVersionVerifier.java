@@ -1,13 +1,13 @@
 package com.peluware.licensingfy.verifiers;
 
-import com.peluware.licensingfy.models.VerificationResult;
-import com.peluware.licensingfy.models.VerificationContext;
+import com.peluware.licensingfy.schemas.VerificationResult;
+import com.peluware.licensingfy.schemas.VerificationContext;
 import jakarta.enterprise.context.ApplicationScoped;
 import org.everit.json.schema.Schema;
 import org.everit.json.schema.StringSchema;
 
 @ApplicationScoped
-public class MinAppVersionVerifier implements CustomVerifier {
+public class MinAppVersionVerifier implements LicenceVerifier {
 
     private final Schema schema = StringSchema.builder()
             .pattern("^\\d+(\\.\\d+)*$") // formato de versión tipo 1.2.3

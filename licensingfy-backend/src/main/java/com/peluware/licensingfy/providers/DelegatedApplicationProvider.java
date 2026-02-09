@@ -1,22 +1,18 @@
 package com.peluware.licensingfy.providers;
 
-import com.peluware.domain.Page;
+import com.peluware.freddy.cruder.hibernate.reactive.HibernateCrudProvider;
+import com.peluware.freddy.cruder.reactive.mutiny.MutinyCrudEvents;
 import com.peluware.licensingfy.dto.request.DelegatedApplicationRequest;
-import com.peluware.licensingfy.dto.request.QueryParams;
 import com.peluware.licensingfy.dto.response.DelegatedApplicationResponse;
 import com.peluware.licensingfy.mappers.DelegatedApplicationMapper;
-import com.peluware.licensingfy.models.entities.Application;
-import com.peluware.licensingfy.models.entities.DelegatedApplication;
-import com.peluware.licensingfy.utils.PageUtils;
+import com.peluware.licensingfy.schemas.entities.DelegatedApplication;
 import com.peluware.omnisearch.hibernate.reactive.HibernateOmniSearch;
-import io.quarkus.security.Authenticated;
 import io.quarkus.security.identity.SecurityIdentity;
 import io.smallrye.mutiny.Uni;
 import io.smallrye.mutiny.unchecked.Unchecked;
 import jakarta.annotation.security.RolesAllowed;
-import jakarta.enterprise.context.ApplicationScoped;
-import jakarta.validation.Valid;
-import jakarta.validation.constraints.NotNull;
+import jakarta.inject.Inject;
+import jakarta.inject.Singleton;
 import jakarta.ws.rs.NotFoundException;
 import org.hibernate.reactive.mutiny.Mutiny;
 
@@ -25,81 +21,34 @@ import java.util.function.Supplier;
 import static com.peluware.licensingfy.utils.RSQL.and;
 import static com.peluware.licensingfy.utils.RSQL.eq;
 
-@ApplicationScoped
-public class DelegatedApplicationProvider {
+@Singleton
+@RolesAllowed("**")
+public class DelegatedApplicationProvider extends HibernateCrudProvider<DelegatedApplication, Long, DelegatedApplicationRequest, DelegatedApplicationResponse> {
 
-    private final Mutiny.SessionFactory sf;
-    private final HibernateOmniSearch os;
     private final SecurityIdentity identity;
     private final DelegatedApplicationMapper mapper;
 
-    public DelegatedApplicationProvider(Mutiny.SessionFactory sf, HibernateOmniSearch os, SecurityIdentity identity, DelegatedApplicationMapper mapper) {
-        this.sf = sf;
-        this.os = os;
+    @Inject
+    public DelegatedApplicationProvider(Mutiny.SessionFactory sessionFactory, HibernateOmniSearch omniSearch, SecurityIdentity identity, DelegatedApplicationMapper mapper) {
+        super(sessionFactory, omniSearch, DelegatedApplication.class);
         this.identity = identity;
         this.mapper = mapper;
     }
 
-    @Authenticated
-    public Uni<Page<DelegatedApplicationResponse>> page(@NotNull @Valid QueryParams params) {
-        var searchOptions = params.toOmniSearchOptions();
-
-        // Filtramos las delegaciones por el usuario actual
-        if (!identity.hasRole("admin")) {
-            var query = searchOptions.getQuery();
-            var userId = identity.getPrincipal().getName();
-            searchOptions.query(and(
-                    query,
-                    eq("userId", userId)
-            ));
-        }
-
-        return os.page(DelegatedApplication.class, searchOptions)
-                .map(page -> PageUtils.map(page, mapper::toResponse));
+    @Override
+    protected Uni<Void> mapInput(DelegatedApplicationRequest request, DelegatedApplication entity, boolean isNew) {
+        return mapper.mapInput(request, entity, isNew);
     }
 
-
-    @Authenticated
-    public Uni<DelegatedApplicationResponse> find(@NotNull Long id) {
-        return findEntity(id)
-                .map(mapper::toResponse);
+    @Override
+    protected Uni<DelegatedApplicationResponse> mapOutput(DelegatedApplication entity) {
+        return mapper.mapOutput(entity);
     }
 
-    @RolesAllowed("admin")
-    public Uni<DelegatedApplicationResponse> create(@NotNull @Valid DelegatedApplicationRequest request) {
-        return sf.withTransaction((session, _) ->
-                Uni.createFrom().item(new DelegatedApplication())
-                        .invoke(entity -> mapper.toEntity(request, entity))
-                        .call(entity -> setApplication(request, entity))
-                        .call(session::persist)
-                        .map(mapper::toResponse)
-        );
-    }
-
-    @RolesAllowed("admin")
-    public Uni<DelegatedApplicationResponse> update(@NotNull Long id, @NotNull @Valid DelegatedApplicationRequest request) {
-        return sf.withTransaction((session, _) ->
-                findEntity(id)
-                        .invoke(entity -> mapper.toEntity(request, entity))
-                        .flatMap(session::merge)
-                        .map(mapper::toResponse)
-        );
-    }
-
-
-    @RolesAllowed("admin")
-    public Uni<Void> delete(@NotNull Long id) {
-        return sf.withTransaction((session, _) ->
-                findEntity(id)
-                        .call(entity -> checkLicences(session, entity))
-                        .flatMap(session::remove)
-                        .replaceWithVoid()
-        );
-    }
-
-    private Uni<DelegatedApplication> findEntity(Long id) {
+    @Override
+    protected Uni<DelegatedApplication> internalFind(Long id) {
         Supplier<NotFoundException> onNotFound = () -> new NotFoundException("No se encontró la licencia delegada");
-        return sf.withSession(session -> {
+        return sessionFactory.withSession(session -> {
             if (identity.hasRole("admin")) {
                 return session.find(DelegatedApplication.class, id)
                         .onItem().ifNull().failWith(onNotFound);
@@ -113,16 +62,7 @@ public class DelegatedApplicationProvider {
         });
     }
 
-    private Uni<Void> setApplication(DelegatedApplicationRequest dto, DelegatedApplication entity) {
-        return sf.withSession(session ->
-                session.find(Application.class, dto.getApplicationId())
-                        .onItem().ifNull().failWith(() -> new NotFoundException("No se encontró la aplicación"))
-                        .invoke(entity::setApplication)
-                        .replaceWithVoid()
-        );
-    }
-
-    private Uni<?> checkLicences(Mutiny.Session session, DelegatedApplication entity) {
+    private Uni<Void> assetNotLicences(Mutiny.Session session, DelegatedApplication entity) {
         return session.createNamedQuery("DelegatedLicence.countByDelegatedApplicationId", Long.class)
                 .setParameter("daId", entity.getId())
                 .getSingleResult()
@@ -130,6 +70,27 @@ public class DelegatedApplicationProvider {
                     if (count > 0) {
                         throw new NotFoundException("No se puede eliminar la delegación porque existen licencias asociadas a ella.");
                     }
-                }));
+                }))
+                .replaceWithVoid();
+    }
+
+    @Override
+    protected String applyQueryPolicies(String query) {
+        // Los usuarios no admin solo pueden ver sus propias delegaciones
+        return identity.hasRole("admin")
+                ? query
+                : and(query, eq("userId", identity.getPrincipal().getName()));
+
+    }
+
+
+    @Override
+    protected MutinyCrudEvents<DelegatedApplication, Long, DelegatedApplicationRequest> registerEvents() {
+        return new MutinyCrudEvents<>() {
+            @Override
+            public Uni<Void> onBeforeDelete(DelegatedApplication delegatedApplication) {
+                return sessionFactory.withSession(session -> assetNotLicences(session, delegatedApplication));
+            }
+        };
     }
 }

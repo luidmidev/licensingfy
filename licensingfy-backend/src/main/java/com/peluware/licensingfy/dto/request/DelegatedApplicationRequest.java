@@ -4,6 +4,8 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
 import lombok.Data;
+import org.eclipse.microprofile.openapi.annotations.media.Schema;
+import org.json.JSONObject;
 
 import java.util.Map;
 
@@ -27,7 +29,8 @@ public class DelegatedApplicationRequest {
     @Positive
     private Integer maxLicences;
 
-    private Map<String, Object> customVerifiersSchema;
+    @NotNull
+    private String verifiers;
 
     @NotNull
     private Long applicationId;

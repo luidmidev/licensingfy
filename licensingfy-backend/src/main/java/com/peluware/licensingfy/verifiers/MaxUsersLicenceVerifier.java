@@ -1,14 +1,13 @@
 package com.peluware.licensingfy.verifiers;
 
-import com.peluware.licensingfy.models.VerificationResult;
-import com.peluware.licensingfy.models.VerificationContext;
+import com.peluware.licensingfy.schemas.VerificationResult;
+import com.peluware.licensingfy.schemas.VerificationContext;
 import jakarta.enterprise.context.ApplicationScoped;
-import lombok.Getter;
 import org.everit.json.schema.NumberSchema;
 import org.everit.json.schema.Schema;
 
 @ApplicationScoped
-public class MaxUsersCustomVerifier implements CustomVerifier {
+public class MaxUsersLicenceVerifier implements LicenceVerifier {
 
     private final Schema schema = NumberSchema.builder()
             .minimum(1)
@@ -19,7 +18,7 @@ public class MaxUsersCustomVerifier implements CustomVerifier {
     @Override
     public VerificationResult verify(Object value, VerificationContext context) {
         var maxUsers = ((Number) value).intValue();
-        var currentUsers = (Integer) context.getProperties().get("current_users");
+        var currentUsers = context.getProperty("current_users", Integer.class);
         return currentUsers <= maxUsers
                 ? VerificationResult.valid()
                 : VerificationResult.invalid("USERS_EXCEEDED");

@@ -1,4 +1,4 @@
-package com.peluware.licensingfy.rest.converters;
+package com.peluware.licensingfy.config.rest;
 
 import com.peluware.domain.Order;
 import jakarta.ws.rs.ext.ParamConverter;

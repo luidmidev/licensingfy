@@ -1,16 +1,12 @@
 package com.peluware.licensingfy.utils;
 
-import cz.jirutka.rsql.parser.ast.*;
+import cz.jirutka.rsql.parser.ast.RSQLOperators;
 
-import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.List;
-import java.util.function.Function;
-import java.util.function.Supplier;
+import java.util.stream.Collectors;
 
 /**
- * DSL declarativo para construir árboles RSQL (Node)
- * usando los operadores definidos en RSQLOperators.
+ * DSL declarativo para construir expresiones RSQL como String.
  */
 public final class RSQL {
 
@@ -22,70 +18,71 @@ public final class RSQL {
     // 🔹 Operadores de comparación
     // -----------------------------
 
-    public static Node eq(String path, Object value) {
-        return new ComparisonNode(RSQLOperators.EQUAL, path, List.of(value.toString()));
+    public static String eq(String path, Object value) {
+        return path + RSQLOperators.EQUAL + value;
     }
 
-    public static Node ne(String path, Object value) {
-        return new ComparisonNode(RSQLOperators.NOT_EQUAL, path, List.of(value.toString()));
+    public static String ne(String path, Object value) {
+        return path + RSQLOperators.NOT_EQUAL + value;
     }
 
-    public static Node gt(String path, Object value) {
-        return new ComparisonNode(RSQLOperators.GREATER_THAN, path, List.of(value.toString()));
+    public static String gt(String path, Object value) {
+        return path + RSQLOperators.GREATER_THAN + value;
     }
 
-    public static Node ge(String path, Object value) {
-        return new ComparisonNode(RSQLOperators.GREATER_THAN_OR_EQUAL, path, List.of(value.toString()));
+    public static String ge(String path, Object value) {
+        return path + RSQLOperators.GREATER_THAN_OR_EQUAL + value;
     }
 
-    public static Node lt(String path, Object value) {
-        return new ComparisonNode(RSQLOperators.LESS_THAN, path, List.of(value.toString()));
+    public static String lt(String path, Object value) {
+        return path + RSQLOperators.LESS_THAN + value;
     }
 
-    public static Node le(String path, Object value) {
-        return new ComparisonNode(RSQLOperators.LESS_THAN_OR_EQUAL, path, List.of(value.toString()));
+    public static String le(String path, Object value) {
+        return path + RSQLOperators.LESS_THAN_OR_EQUAL + value;
     }
 
-    public static Node in(String path, Object... values) {
-        return new ComparisonNode(RSQLOperators.IN, path, toStringList(values));
+    public static String in(String path, Object... values) {
+        return path + RSQLOperators.IN + "(" + join(values) + ")";
     }
 
-    public static Node out(String path, Object... values) {
-        return new ComparisonNode(RSQLOperators.NOT_IN, path, toStringList(values));
+    public static String out(String path, Object... values) {
+        return path + RSQLOperators.NOT_IN + "(" + join(values) + ")";
     }
 
     // -----------------------------
     // 🔹 Operadores lógicos
     // -----------------------------
 
-    public static Node and(Node... nodes) {
-        return nodesOf(AndNode::new, nodes);
+    public static String and(String... expressions) {
+        var expr = joinNonNull(expressions, ";");
+        return wrapIfMany(expr);
     }
 
-    public static Node or(Node... nodes) {
-        return nodesOf(OrNode::new, nodes);
+    public static String or(String... expressions) {
+        var expr = joinNonNull(expressions, ",");
+        return wrapIfMany(expr);
     }
 
     // -----------------------------
     // 🔹 Utilidades
     // -----------------------------
 
-    private static List<String> toStringList(Object... values) {
+    private static String join(Object... values) {
         return Arrays.stream(values)
                 .map(Object::toString)
-                .toList();
+                .collect(Collectors.joining(","));
     }
 
-    private static Node nodesOf(Function<List<? extends Node>, ? extends LogicalNode> logicalNode, Node... nodes) {
-        var list = new ArrayList<Node>();
-        for (var node : nodes) {
-            if (node != null) {
-                list.add(node);
-            }
-        }
-        if (list.size() == 1) {
-            return list.getFirst();
-        }
-        return logicalNode.apply(list);
+    private static String joinNonNull(String[] values, String delimiter) {
+        return Arrays.stream(values)
+                .filter(s -> s != null && !s.isBlank())
+                .collect(Collectors.joining(delimiter));
+    }
+
+    private static String wrapIfMany(String expr) {
+        return expr.contains(";") || expr.contains(",")
+                ? "(" + expr + ")"
+                : expr;
     }
 }

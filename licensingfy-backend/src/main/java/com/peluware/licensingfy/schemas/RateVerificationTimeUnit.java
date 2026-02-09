@@ -1,4 +1,4 @@
-package com.peluware.licensingfy.models;
+package com.peluware.licensingfy.schemas;
 
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
